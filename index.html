@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sincronizar letra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE tender, simple tool
+   IDEA a rose garden songbook you tap along to
+   PICTURE the big tap button and the line to tap
+   COLOUR deep rose night, petal pink, gold for him
+   TYPE Lora italic for lyrics, Poppins for controls
+   LAYOUT one column: player, line card, tap button, list */
+:root{color-scheme:light dark;--bg:light-dark(#fff6f7,#1d0f14);--card:light-dark(#ffffff,#2a161d);--ink:light-dark(#2b1219,#fbeef1);--mut:light-dark(#8b6570,#c59aa7);--rose:#e0567a;--F:light-dark(#c73a62,#ffb6c8);--M:light-dark(#a8730c,#ffd282);--B:light-dark(#2b1219,#fffaf5);--line:light-dark(#f0d6dd,#43252f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 60px}
+h1{font:600 clamp(28px,5vw,40px)/1.1 Lora,serif;margin:0 0 6px;text-wrap:balance}
+.how{color:var(--mut);margin:0 0 18px;font-size:15px}
+.player{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+button{font:600 15px Poppins,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.time{font-variant-numeric:tabular-nums;margin-left:auto;font-weight:600;white-space:nowrap}
+.bar{flex-basis:100%;height:8px;background:var(--line);border-radius:4px;overflow:hidden;cursor:pointer}.bar i{display:block;height:100%;width:0;background:var(--rose)}
+.stage{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;text-align:center}
+.who{font:600 13px Poppins;letter-spacing:.02em}
+.prev{color:var(--mut);font:italic 500 16px Lora,serif;min-height:26px}
+.next{font:italic 500 clamp(22px,4.5vw,30px)/1.25 Lora,serif;margin:6px 0 4px;text-wrap:balance}
+.after{color:var(--mut);font:italic 500 15px Lora,serif;min-height:24px}
+#tap{display:block;width:100%;min-height:120px;margin-top:16px;border:0;border-radius:20px;background:var(--rose);color:#fff;font:600 24px Poppins;box-shadow:0 8px 0 #b43a5c;touch-action:manipulation}
+#tap:active{transform:translateY(5px);box-shadow:0 3px 0 #b43a5c}
+#tap small{display:block;font:500 14px Poppins;opacity:.85}
+.count{color:var(--mut);font-size:14px;margin-top:10px}
+ol{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+li{display:grid;grid-template-columns:4.6em 1fr;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);font:italic 500 16px Lora,serif}
+li b{font:600 14px Poppins;font-style:normal;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+li.done b{color:var(--ink)}li.cur{background:color-mix(in srgb,var(--rose) 12%,transparent);border-radius:8px}
+.F{color:var(--F)}.M{color:var(--M)}.B{color:var(--B)}
+.out{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:none}
+.out.show{display:block}
+textarea{width:100%;height:160px;margin-top:8px;font:14px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+.pick{background:var(--card);border:1px dashed var(--rose);border-radius:16px;padding:14px;margin-bottom:12px;font-size:15px}.pick input{font:15px Poppins;margin-top:6px;max-width:100%}
+@media(prefers-reduced-motion:reduce){#tap:active{transform:none}}
+</style></head><body><main>
+<h1>Sincronizar letra</h1>
+<p class="how"><b>1.</b> Suba a música. <b>2.</b> Cole a letra ou suba um .txt. <b>3.</b> Aperte <b>Tocar</b> e toque no botão grande (ou barra de espaço) quando cada frase começar. No fim, copie os tempos.</p>
+<div class="pick"><b>1.</b> Música (MP3, M4A, WAV…): <input type="file" id="file" accept="audio/*"> <span id="ok" style="color:var(--rose);font-weight:600"></span></div>
+<div class="pick"><b>2.</b> Letra: cole abaixo ou suba um arquivo .txt <input type="file" id="lyrfile" accept=".txt,.lrc,text/plain">
+<textarea id="lyr" placeholder="Cole a letra aqui, uma frase por linha.&#10;Tags como [Verse] e [Chorus] são ignoradas.&#10;[Female Vocal], [Male Vocal] e [Both] viram ELA, ELE e OS DOIS."></textarea>
+<p style="margin:8px 0 0"><button id="uselyr">Usar esta letra</button> <span id="lyrok" style="color:var(--rose);font-weight:600"></span></p></div>
+<div class="player">
+<button id="play">▶ Tocar</button><button id="back">⟲ Voltar 5s</button><button id="undo">Desfazer</button><button id="reset">Recomeçar</button>
+<span class="time" id="time">0:00.0</span>
+<div class="bar" id="bar"><i id="fill"></i></div>
+</div>
+
+<section class="stage">
+<div class="prev" id="prev"></div>
+<div class="who" id="who"></div>
+<div class="next" id="next"></div>
+<div class="after" id="after"></div>
+<button id="tap">TOQUE AQUI<small>quando essa frase começar</small></button>
+<div class="count" id="count"></div>
+</section>
+<div class="out" id="out"><p style="margin:0 0 8px"><b>Pronto!</b> Copie os tempos. Formato: <select id="fmt" style="font:15px Poppins;min-height:40px;border-radius:10px"><option value="bar">0:12.87 | frase</option><option value="lrc">LRC [00:12.87]frase</option></select></p><textarea id="res" readonly></textarea><p style="margin:10px 0 0"><button id="copy">Copiar tempos</button> <span id="copied" style="color:var(--mut)"></span></p></div>
+<h2 style="font:600 20px Lora,serif;margin:28px 0 8px">Frases</h2>
+<ol id="list"></ol>
+</main>
+<script>
+{
+let LINES=[];
+const LAB={F:'ELA',M:'ELE',B:'OS DOIS','':''};
+const LAG=0.15;
+const $=id=>document.getElementById(id);
+const audio=new Audio();audio.preload='auto';
+let times=[];
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f){audio.src=URL.createObjectURL(f);$('ok').textContent='✓ música carregada'}});
+
+function parseLyrics(txt){
+  const out=[];let who='';
+  for(let raw of txt.split(/\r?\n/)){
+    let l=raw.trim();if(!l)continue;
+    l=l.replace(/^\[\d+:\d+(?:[.:]\d+)?\]/,'').trim();if(!l)continue;
+    const m=l.match(/^\[([^\]]*)\]$/)||l.match(/^\(([^)]*)\)$/);
+    if(m){const t=m[1].toLowerCase();
+      if(/both|dois|duet|all|todos|juntos/.test(t))who='B';
+      else if(/female|woman|she|ela|mulher|her\b/.test(t))who='F';
+      else if(/male|man|he\b|ele|homem|him\b/.test(t))who='M';
+      else if(/verse|chorus|bridge|intro|outro|pre|hook|refr|verso|ponte/.test(t))who='';
+      continue}
+    out.push([who,l]);
+  }
+  return out;
+}
+function setLyrics(txt,keep){
+  const p=parseLyrics(txt);
+  if(!p.length){$('lyrok').textContent='Nenhuma frase encontrada';return}
+  LINES=p;if(!keep)times=[];
+  $('lyrok').textContent='✓ '+p.length+' frases';
+  try{localStorage.setItem('sync-lyrics',txt)}catch(e){}
+  render();
+}
+$('uselyr').addEventListener('click',()=>{setLyrics($('lyr').value);audio.currentTime=0});
+$('lyrfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('lyr').value=t;setLyrics(t)})});
+$('fmt').addEventListener('change',()=>render());
+const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+const fmt2=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
+function render(){
+  const i=times.length;
+  $('prev').textContent=i>0?LINES[i-1][1]:'';
+  if(!LINES.length){$('who').textContent='';$('next').textContent='Carregue a música e a letra para começar';$('next').className='next';$('after').textContent='';$('tap').disabled=true}
+  else if(i<LINES.length){$('who').textContent=LAB[LINES[i][0]];$('who').className='who '+LINES[i][0];$('next').textContent=LINES[i][1];$('next').className='next '+LINES[i][0];$('after').textContent=LINES[i+1]?LINES[i+1][1]:'';$('tap').disabled=false}
+  else{$('who').textContent='';$('next').textContent='Todas as frases marcadas!';$('next').className='next';$('after').textContent='';$('tap').disabled=true}
+  $('count').textContent=i+' de '+LINES.length+' frases marcadas';
+  $('list').innerHTML=LINES.map((l,k)=>{const li=document.createElement('li');li.className=(k<i?'done':'')+(k===i?' cur':'');const b=document.createElement('b');b.textContent=k<i?fmt(times[k]):'—';const s=document.createElement('span');s.className=l[0];s.textContent=l[1];li.append(b,s);return li.outerHTML}).join('');
+  const cur=$('list').querySelector('.cur');
+  if(LINES.length&&i===LINES.length){const lrc=$('fmt').value==='lrc';$('res').value=times.map((t,k)=>lrc?'['+String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(2).padStart(5,'0')+']'+LINES[k][1]:fmt2(t)+' | '+LINES[k][1]).join('\n');$('out').classList.add('show')}else $('out').classList.remove('show');
+  try{localStorage.setItem('sync-times',JSON.stringify(times))}catch(e){}
+}
+function tap(){if(times.length>=LINES.length)return;if(audio.paused){play();return}times.push(Math.max(0,audio.currentTime-LAG));render()}
+function play(){const p=audio.play();if(p&&p.catch)p.catch(()=>{$('ok').textContent='Escolha o arquivo da música primeiro'})}
+$('tap').addEventListener('click',tap);
+$('play').addEventListener('click',()=>{audio.paused?play():audio.pause()});
+audio.addEventListener('play',()=>$('play').textContent='❚❚ Pausar');
+audio.addEventListener('pause',()=>$('play').textContent='▶ Tocar');
+$('back').addEventListener('click',()=>{audio.currentTime=Math.max(0,audio.currentTime-5)});
+$('undo').addEventListener('click',()=>{const t=times.pop();if(t!==undefined)audio.currentTime=Math.max(0,t-3);render()});
+$('reset').addEventListener('click',()=>{times=[];audio.currentTime=0;render()});
+$('bar').addEventListener('click',e=>{const r=$('bar').getBoundingClientRect();if(audio.duration)audio.currentTime=(e.clientX-r.left)/r.width*audio.duration});
+audio.addEventListener('timeupdate',()=>{$('time').textContent=fmt(audio.currentTime);if(audio.duration)$('fill').style.width=(audio.currentTime/audio.duration*100)+'%'});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();tap()}});
+$('copy').addEventListener('click',()=>{const v=$('res').value;navigator.clipboard.writeText(v).then(()=>$('copied').textContent='Copiado!',()=>{$('res').select();$('copied').textContent='Selecionei o texto, copie manualmente.'})});
+try{const lt=localStorage.getItem('sync-lyrics');if(lt){$('lyr').value=lt;LINES=parseLyrics(lt);$('lyrok').textContent='✓ '+LINES.length+' frases';const s=JSON.parse(localStorage.getItem('sync-times')||'[]');if(Array.isArray(s))times=s.filter(n=>typeof n==='number').slice(0,LINES.length)}}catch(e){}
+render();
+}
+</script></body></html>
